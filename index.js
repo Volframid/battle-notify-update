@@ -480,11 +480,13 @@ function BattleNotify(mod) {
             message(logger.active ? 'Log marker added.' : 'Log stopped because writing failed.')
         } else if (command === 'lotus') {
             lotusMonitor.command(args[0] || 'status')
+        } else if (command === 'cards') {
+            cardEffects.command(args[0])
         } else if (command === 'status') {
             logger.record('session', 'STATUS_QUERY', { state: snapshot() })
             message('Notifications active | class ' + (mod.game.me.class || 'unknown') +
                 ' | log ' + (logger.active ? 'ON' : 'OFF') + ' | overlay ' + (overlay.status().enabled ? 'ON' : 'OFF'))
-        } else message('battle ui | battle overlay move/lock/on/off/test | battle status | battle log [on/off/status] | battle mark description | battle lotus status/reload')
+        } else message('battle ui | battle overlay move/lock/on/off/test | battle status | battle log [on/off/status] | battle mark description | battle lotus status/reload | battle cards [show/reload/clear]')
     })
     if (mod.game.isIngame) start()
     this.destructor = () => {

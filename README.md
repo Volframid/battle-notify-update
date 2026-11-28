@@ -28,7 +28,7 @@ For maintainers: every push to `main` runs the GitHub workflow to regenerate and
 
 - Icon notifications for configured buffs, debuffs, skill/item cooldowns, resets and boss/party events.
 - **Movable notification area:** drag and lock an independent overlay, with saved position, width, text/icon sizes, background opacity, duration and row limit.
-- **Cards:** proc alerts and one cooldown warning at each 30-second milestone. All card effects use one live countdown in the final 10 seconds. Leaving combat clears card cooldowns and closes their countdowns to match Asura's fight reset.
+- **Cards:** proc alerts and one live cooldown countdown in the final 10 seconds. Leaving combat clears card cooldowns and closes their countdowns to match Asura's fight reset.
 - **Brooch:** one live 5-to-1 countdown for the equipped brooch's recharge, including Shadow Rest, ending with Ready.
 - **Lotus:** independent Moon/Star blessing countdowns from 5 to 1, ending with Ended in the same notification, with protection against false expiry alerts during map changes.
 - **Buff expiry counters:** supported rules update one notification as the effect expires. Refreshing the buff above the countdown threshold or removing it clears the counter. Boss counters also clear on leaving combat, death, despawn or a boss HP reset; cached effects from an earlier pull do not restart them.
@@ -64,13 +64,13 @@ The boxed **Drag to position** handle and **Lock position** control are aligned.
 | `battle log on` / `battle log off` | Start/stop recording explicitly |
 | `battle log status` | Show recording status and filename |
 | `battle mark description` | Add a test marker to the active recording |
-| `cards` | Show observed card cooldowns |
-| `cards reload` | Reload card settings; counters restart at the next proc |
-| `cards clear` | Clear observed card counters |
+| `battle cards` | Show observed card cooldowns |
+| `battle cards reload` | Reload card settings; counters restart at the next proc |
+| `battle cards clear` | Clear observed card counters |
 | `battle lotus` | Show observed Lotus blessing/recharge times |
 | `battle lotus reload` | Reload Lotus settings and synchronize existing buffs |
 
-Logging starts OFF. Each recording creates one `logs/battle-*.jsonl` file containing state snapshots, relevant packets, notifications and tracking decisions. Use `battle log` before a test and again when finished. `cards log` and `battle lotus log` direct you to `battle log`. The separate Lotus Cycle mod owns the `lotus` command.
+Logging starts OFF. Each recording creates one `logs/battle-*.jsonl` file containing state snapshots, relevant packets, notifications and tracking decisions. Use `battle log` before a test and again when finished. `battle cards log` and `battle lotus log` direct you to `battle log`. The separate Cards and Lotus Cycle mods own `cards` and `lotus`, respectively.
 
 ## Move your notifications
 
@@ -96,7 +96,7 @@ Game icons are bundled for the notification display: 139,968 buff, item and skil
 
 Use existing event rules as templates. For messages, `{alert}` selects the screen notification, `{chat}` selects chat, and color tags such as `{yellow}` change the text color. `{icon}`, `{duration}`, `{stacks}` and `{name}` insert the available event information. Skill rules belong in the matching class file because skill IDs can overlap between classes.
 
-**Card settings:** Every configured or automatically discovered card effect counts down during its final 10 seconds, with a single alert at each earlier 30-second milestone. On combat exit, Battle Notify clears active card counters and starts tracking again on the next observed proc. For servers where card cooldowns persist after combat, set `outOfCombat.resetCooldownsOnExit` to `false` to retain them and use the existing outside-combat summary and Ready settings. `displayName` provides a short label without changing timing. Cooldowns come from configured values or client tooltip data. Effects without a known cooldown still show a proc alert. `notifyReady` and `outOfCombat.notifyReady` control Ready alerts at natural cooldown expiry.
+**Card settings:** Every configured or automatically discovered card effect counts down during its final 10 seconds. On combat exit, Battle Notify clears active card counters and starts tracking again on the next observed proc. For servers where card cooldowns persist after combat, set `outOfCombat.resetCooldownsOnExit` to `false` to retain them. `displayName` provides a short label. Cooldowns come from configured values or client tooltip data. Effects without a known cooldown can still show a proc alert. `notifyReady` and `outOfCombat.notifyReady` control Ready alerts at natural cooldown expiry.
 
 **Lotus settings:** countdowns are fixed at the final 5 seconds; the older `warningTimes` field no longer determines the cadence. `notifyEnded` controls the final alert. Real speed blessings determine the timers, rather than cosmetic auras or short skill reuse. The supplied Moon/Star IDs match the observed server variant; adjust them for servers with different IDs.
 
