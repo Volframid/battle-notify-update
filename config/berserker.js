@@ -41,7 +41,7 @@ module.exports = [
 	},
 
 	// Fiery Cooldown soon
-,	{
+	{
 		type: 'Expiring',
 		skills: 80100,
 		message: '{icon} CD {duration}',
