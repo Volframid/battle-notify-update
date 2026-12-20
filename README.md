@@ -30,7 +30,7 @@ For maintainers: every push to `main` runs the GitHub workflow to regenerate and
 - **Movable notification area:** drag and lock an independent overlay, with saved position, width, text/icon sizes, background opacity, duration and row limit.
 - **Cards:** proc alerts and one live cooldown countdown in the final 10 seconds. Leaving combat clears card cooldowns and closes their countdowns to match Asura's fight reset.
 - **Brooch:** one live 5-to-1 countdown for the equipped brooch's recharge, including Shadow Rest, ending with Ready.
-- **Lotus:** independent Moon/Star blessing countdowns from 5 to 1, ending with Ended in the same notification, with protection against false expiry alerts during map changes.
+- **Lotus:** manual Moon/Star blessing warnings at configured times, ending with Ended in the same notification, with protection against false expiry alerts during map changes.
 - **Buff expiry counters:** supported rules update one notification as the effect expires. Refreshing the buff above the countdown threshold or removing it clears the counter. Boss counters also clear on leaving combat, death, despawn or a boss HP reset; cached effects from an earlier pull do not restart them.
 - **Named alerts:** icons, labels and remaining duration follow the configured notification rule.
 - **One diagnostic log:** all notification components record through `battle log`.
@@ -98,7 +98,14 @@ Use existing event rules as templates. For messages, `{alert}` selects the scree
 
 **Card settings:** Every configured or automatically discovered card effect counts down during its final 10 seconds. On combat exit, Battle Notify clears active card counters and starts tracking again on the next observed proc. For servers where card cooldowns persist after combat, set `outOfCombat.resetCooldownsOnExit` to `false` to retain them. `displayName` provides a short label. Cooldowns come from configured values or client tooltip data. Effects without a known cooldown can still show a proc alert. `notifyReady` and `outOfCombat.notifyReady` control Ready alerts at natural cooldown expiry.
 
-**Lotus settings:** countdowns are fixed at the final 5 seconds; the older `warningTimes` field no longer determines the cadence. `notifyEnded` controls the final alert. Real speed blessings determine the timers, rather than cosmetic auras or short skill reuse. The supplied Moon/Star IDs match the observed server variant; adjust them for servers with different IDs.
+### Automatic buffs and duplicate alerts
+
+- Lotus follows a forwarded synthetic skill or premium-slot request only when the matching native blessing arrives within 2.5 seconds. Confirmed automatic blessings are quiet. A 3.5-second gap without any blessing can report a rejected cast, both blessing cooldowns or an observed coverage gap. A gap does not establish why a cast failed. Reports are limited to one per 15 seconds. Loading, death and mounting suppress these checks. The monitor cannot identify which module sent a synthetic request.
+- Manual and already-active blessings with no matching request still use `warningTimes` and `notifyEnded`. Use `/8 battle lotus status` to inspect observed timers.
+- With a compatible Auto Buff, an automatic brooch use followed by its actual effect silences that equipped brooch's countdown. Manual use restores normal notifications. Missing selected Wine, Beer or brooch is rechecked after 1.2 seconds while still eligible. Reports are limited to one per item type per minute. These checks never delay item requests.
+- The shared Battle Solution / Nostrum rule waits for two seconds of continuous absence before warning. Reborn, Prime and Everful equivalents also count. A pending item request or a cooldown alone does not establish coverage.
+
+**Lotus settings:** in `lotus.json`, set `warningTimes` to distinct whole seconds remaining (1–30). For example, `[5,3]` warns twice. Use `[]` for no early alerts or `[5,4,3,2,1]` for a full countdown (also used when omitted). `notifyEnded` controls the final alert. Real speed blessings determine the timers, rather than cosmetic auras or short skill reuse. The supplied Moon/Star IDs match the observed server variant; adjust them for servers with different IDs.
 
 Live countdowns require the movable notification renderer. If it is disabled or unavailable, native game alerts show the first counter value and the permitted final message only, avoiding a new native popup every second. Native game alerts cannot edit a previously displayed row.
 

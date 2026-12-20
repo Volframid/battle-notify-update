@@ -53,6 +53,30 @@ function BattleNotify(mod) {
     const cardEffects = new CardEffects(mod, notify, { logger })
     const broochCountdown = new BroochCountdown(mod, notify, { logger })
     const lotusMonitor = new LotusMonitor(mod, notify, { logger })
+    // Query again after inventory synchronization. An empty bag at zone load is inconclusive.
+    const missing = new Map(), warned = new Map()
+    function missingItem(kind) {
+        if (missing.has(kind) || (warned.get(kind) || 0) > Date.now()) return
+        missing.set(kind, mod.setTimeout(() => {
+            missing.delete(kind)
+            if (!mod.game.isIngame || mod.game.isInLoadingScreen || !mod.game.me.alive) return
+            const state = {}
+            mod.game.emit('auto-buff:query', state)
+            const text = kind === 'wine' && state.wine ? state.wine + ' not found' :
+                kind === 'beer' && state.beerMissing ? 'Beer not found' :
+                kind === 'brooch' && state.broochMissing ? 'Configured brooch not equipped' : null
+            if (!text) return
+            warned.set(kind, Date.now() + 60000)
+            notify.notify('{alert}{yellow}' + text)
+        }, 1200))
+    }
+    function resetMissing() {
+        for (const handle of missing.values()) mod.clearTimeout(handle)
+        missing.clear()
+        warned.clear()
+    }
+    mod.game.on('auto-buff:missing', missingItem)
+    mod.game.on('leave_game', resetMissing)
     const conditions = new Conditions()
     const targets = new Targets()
     const events = new Set()
@@ -301,12 +325,18 @@ function BattleNotify(mod) {
             requiredStacks: data.required_stacks || 1
         }
         event.abnormalities = toSet(data.abnormalities)
+        event.nostrum = type === 'missingduringcombat' && target === 'self' &&
+            [4030, 6090, 4020, 4040].every(id => event.abnormalities.has(id))
+        if (event.nostrum) {
+            for (const id of [900008, 4024, 4025, 4032, 4033]) event.abnormalities.add(id)
+            event.missingSince = null
+        }
         event.condition = conditions.abnormal[type](args)
         event.message = data.message
         event.lastMatches = new Map()
         event.matchAll = type.includes('missing')
         this.forget = id => event.lastMatches.delete(id)
-        this.resetTracking = () => event.lastMatches.clear()
+        this.resetTracking = () => { event.lastMatches.clear(); event.missingSince = null }
 
         this.check = function () {
             getTargets()
@@ -344,7 +374,14 @@ function BattleNotify(mod) {
             } else results.add(false)
         }
 
-        if (event.matchAll && results.has(false) || !results.has(true)) return
+        if (event.matchAll && results.has(false) || !results.has(true)) {
+            event.missingSince = null
+            return
+        }
+        if (event.nostrum) {
+            event.missingSince ??= Date.now()
+            if (Date.now() - event.missingSince < 2000) return
+        }
         notify.abnormal(event.message, entity, info)
         event.lastMatches.set(entityId, currentMatch)
     }
@@ -492,6 +529,9 @@ function BattleNotify(mod) {
     this.destructor = () => {
         stopInterval()
         overlay.destructor()
+        resetMissing()
+        mod.game.removeListener('auto-buff:missing', missingItem)
+        mod.game.removeListener('leave_game', resetMissing)
         lotusMonitor.destructor()
         broochCountdown.destructor()
         cardEffects.destructor()
